@@ -12,7 +12,7 @@ rl.question('Введите строку для проверки на палин
   const options = {
     hostname: 'localhost',
     port: 3000,
-    path: '/api/palindrome',
+    path: '/api/v1/palindrome',
     method: 'POST',
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
@@ -30,10 +30,12 @@ rl.question('Введите строку для проверки на палин
     res.on('end', () => {
       try {
         const parsed = JSON.parse(responseData);
-        if (res.statusCode === 200) {
-          console.log(`Ответ сервера: ${parsed.result}`);
+        if (res.statusCode === 200 && parsed.data) {
+          console.log(`Ответ сервера: ${parsed.data.message}`);
+        } else if (parsed.error) {
+          console.log(`Ошибка (${res.statusCode} ${parsed.error.code}): ${parsed.error.message}`);
         } else {
-          console.log(`Ошибка (${res.statusCode}): ${parsed.error}`);
+          console.log('Неожиданный ответ сервера:', responseData);
         }
       } catch (e) {
         console.log('Ошибка разбора ответа сервера:', responseData);
