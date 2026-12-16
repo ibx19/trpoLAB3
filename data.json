@@ -1,0 +1,98 @@
+{
+  "accounts": [
+    {
+      "id": "11111111-1111-4111-8111-111111111101",
+      "email": "user@example.com",
+      "password_hash": "$2a$10$1cBMEZgPXyJeCA2NAhsOAOYhkeo47xIHgA1Z.Ar97ds9e3st4ubdO",
+      "full_name": "Иванова Анна",
+      "role": "USER",
+      "email_confirmed": true,
+      "is_logged_in": false,
+      "is_blocked": false,
+      "created_at": "2026-12-16T08:18:12.626Z",
+      "updated_at": "2026-12-16T08:18:12.626Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-111111111102",
+      "email": "operator@example.com",
+      "password_hash": "$2a$10$1cBMEZgPXyJeCA2NAhsOAOYhkeo47xIHgA1Z.Ar97ds9e3st4ubdO",
+      "full_name": "Петрова Мария",
+      "role": "OPERATOR",
+      "email_confirmed": true,
+      "is_logged_in": false,
+      "is_blocked": false,
+      "created_at": "2026-12-16T08:18:12.626Z",
+      "updated_at": "2026-12-16T08:18:12.626Z"
+    },
+    {
+      "id": "11111111-1111-4111-8111-111111111103",
+      "email": "admin@example.com",
+      "password_hash": "$2a$10$1cBMEZgPXyJeCA2NAhsOAOYhkeo47xIHgA1Z.Ar97ds9e3st4ubdO",
+      "full_name": "Смирнов Алексей",
+      "role": "ADMIN",
+      "email_confirmed": true,
+      "is_logged_in": false,
+      "is_blocked": false,
+      "created_at": "2026-12-16T08:18:12.626Z",
+      "updated_at": "2026-12-16T08:18:12.626Z"
+    }
+  ],
+  "titles": [
+    {
+      "id": "22222222-2222-4222-8222-222222222201",
+      "title": "Интерстеллар",
+      "content_type": "MOVIE",
+      "genre": "Фантастика",
+      "release_year": 2014,
+      "description": "Научно-фантастический фильм о космической экспедиции сквозь червоточину.",
+      "created_at": "2026-12-16T08:18:12.626Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222202",
+      "title": "Очень странные дела",
+      "content_type": "SERIES",
+      "genre": "Фантастика",
+      "release_year": 2016,
+      "description": "Мистический сериал о событиях в небольшом городке Хоукинс в 1980-х годах.",
+      "created_at": "2026-12-16T08:18:12.626Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222203",
+      "title": "Начало",
+      "content_type": "MOVIE",
+      "genre": "Триллер",
+      "release_year": 2010,
+      "description": "Фантастический триллер о проникновении в сны для кражи и внедрения идей.",
+      "created_at": "2026-12-16T08:18:12.626Z"
+    }
+  ],
+  "watchlist_entries": [
+    {
+      "id": "33333333-3333-4333-8333-333333333301",
+      "account_id": "11111111-1111-4111-8111-111111111101",
+      "title_id": "22222222-2222-4222-8222-222222222201",
+      "status": "WATCHED",
+      "rating": 9,
+      "review": "Отличный фильм с сильной музыкой и сюжетом.",
+      "created_at": "2026-12-16T08:18:12.626Z"
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333302",
+      "account_id": "11111111-1111-4111-8111-111111111101",
+      "title_id": "22222222-2222-4222-8222-222222222202",
+      "status": "WATCHING",
+      "rating": null,
+      "review": null,
+      "created_at": "2026-12-16T08:18:12.626Z"
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333303",
+      "account_id": "11111111-1111-4111-8111-111111111101",
+      "title_id": "22222222-2222-4222-8222-222222222203",
+      "status": "PLANNED",
+      "rating": null,
+      "review": null,
+      "created_at": "2026-12-16T08:18:12.626Z"
+    }
+  ]
+}

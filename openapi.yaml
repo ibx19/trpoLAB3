@@ -1,0 +1,725 @@
+openapi: 3.0.3
+info:
+  title: WatchList API — Трекер фильмов и сериалов
+  version: 1.0.0
+  description: REST API серверного приложения для учёта фильмов и сериалов,
+    ведения личных списков просмотров, выставления оценок и отзывов (ЛР №3–4).
+servers:
+  - url: /
+    description: Текущий сервер
+components:
+  securitySchemes:
+    UserIdHeader:
+      type: apiKey
+      in: header
+      name: X-User-Id
+      description: UUID авторизованной учётной записи
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Некорректные входные данные
+    Title:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 22222222-2222-4222-8222-222222222201
+        title:
+          type: string
+          example: Интерстеллар
+        contentType:
+          type: string
+          enum:
+            - MOVIE
+            - SERIES
+          example: MOVIE
+        genre:
+          type: string
+          example: Фантастика
+        releaseYear:
+          type: integer
+          example: 2014
+        description:
+          type: string
+          nullable: true
+          example: Научно-фантастический фильм о космосе.
+    WatchlistEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 33333333-3333-4333-8333-333333333301
+        accountId:
+          type: string
+          format: uuid
+          example: 11111111-1111-4111-8111-111111111101
+        titleId:
+          type: string
+          format: uuid
+          example: 22222222-2222-4222-8222-222222222201
+        status:
+          type: string
+          enum:
+            - PLANNED
+            - WATCHING
+            - WATCHED
+          example: WATCHED
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+          nullable: true
+          example: 9
+        review:
+          type: string
+          nullable: true
+          example: Отличный фильм.
+    AccountProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 11111111-1111-4111-8111-111111111101
+        email:
+          type: string
+          format: email
+          example: user@example.com
+        fullName:
+          type: string
+          example: Иванова Анна
+        role:
+          type: string
+          enum:
+            - USER
+            - OPERATOR
+            - ADMIN
+          example: USER
+        emailConfirmed:
+          type: boolean
+          example: true
+        isBlocked:
+          type: boolean
+          example: false
+paths:
+  /api/v1/palindrome:
+    post:
+      summary: Проверка строки на палиндром (ЛР №3, вариант 28)
+      tags:
+        - Lab3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                  example: А роза упала на лапу Азора
+      responses:
+        "200":
+          description: Результат проверки палиндрома
+        "400":
+          description: Некорректные входные данные
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/auth/register:
+    post:
+      summary: Регистрация нового пользователя (роль USER)
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+                - fullName
+              properties:
+                email:
+                  type: string
+                  example: new.user@example.com
+                password:
+                  type: string
+                  example: Pass12345!
+                fullName:
+                  type: string
+                  example: Козлов Дмитрий
+      responses:
+        "201":
+          description: Учётная запись создана, требуется подтверждение email
+        "400":
+          description: Ошибка валидации данных
+        "403":
+          description: Пользователь уже авторизован
+        "409":
+          description: Email уже занят
+  /api/v1/auth/confirm-email:
+    post:
+      summary: Подтверждение email по адресу почты
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  example: new.user@example.com
+      responses:
+        "200":
+          description: Email успешно подтверждён
+        "400":
+          description: Ошибка валидации
+        "403":
+          description: Пользователь уже авторизован
+        "404":
+          description: Учётная запись не найдена
+        "409":
+          description: Email уже подтверждён ранее
+  /api/v1/auth/login:
+    post:
+      summary: Авторизация по email и паролю
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  example: admin@example.com
+                password:
+                  type: string
+                  example: Pass12345!
+      responses:
+        "200":
+          description: Успешный вход в систему (возвращает id для заголовка X-User-Id)
+        "400":
+          description: Ошибка валидации
+        "401":
+          description: Неверный email или пароль
+        "403":
+          description: Email не подтверждён, аккаунт заблокирован или вход уже выполнен
+  /api/v1/auth/password-reset:
+    post:
+      summary: Сброс пароля по email
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - newPassword
+              properties:
+                email:
+                  type: string
+                  example: user@example.com
+                newPassword:
+                  type: string
+                  example: NewPass12345!
+      responses:
+        "200":
+          description: Пароль успешно изменён
+        "400":
+          description: Ошибка валидации нового пароля
+        "403":
+          description: Email не подтверждён или пользователь авторизован
+        "404":
+          description: Учётная запись не найдена
+  /api/v1/auth/logout:
+    post:
+      summary: Выход из учётной записи
+      tags:
+        - Auth
+      security:
+        - UserIdHeader: []
+      responses:
+        "200":
+          description: Сессия завершена
+        "401":
+          description: Не авторизован
+  /api/v1/account:
+    get:
+      summary: Получение данных текущей учётной записи
+      tags:
+        - Auth
+      security:
+        - UserIdHeader: []
+      responses:
+        "200":
+          description: Данные профиля
+        "401":
+          description: Не авторизован
+  /api/v1/titles:
+    get:
+      summary: Получение каталога фильмов и сериалов
+      tags:
+        - Titles
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+          description: Поиск по названию
+        - in: query
+          name: genre
+          schema:
+            type: string
+          description: Фильтрация по жанру
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum:
+              - MOVIE
+              - SERIES
+          description: Тип произведения
+      responses:
+        "200":
+          description: Список произведений
+        "400":
+          description: Некорректный параметр фильтрации
+    post:
+      summary: Добавление фильма или сериала в каталог (только ADMIN)
+      tags:
+        - Titles
+      security:
+        - UserIdHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - contentType
+                - genre
+                - releaseYear
+              properties:
+                title:
+                  type: string
+                  example: Дюна
+                contentType:
+                  type: string
+                  enum:
+                    - MOVIE
+                    - SERIES
+                  example: MOVIE
+                genre:
+                  type: string
+                  example: Фантастика
+                releaseYear:
+                  type: integer
+                  example: 2021
+                description:
+                  type: string
+                  example: Экранизация романа Фрэнка Герберта.
+      responses:
+        "201":
+          description: Произведение добавлено
+        "400":
+          description: Ошибка валидации
+        "401":
+          description: Не авторизован
+        "403":
+          description: Доступ запрещён (требуется роль ADMIN)
+  /api/v1/titles/{id}:
+    get:
+      summary: Получение карточки произведения по ID
+      tags:
+        - Titles
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Карточка произведения
+        "400":
+          description: Некорректный UUID
+        "404":
+          description: Произведение не найдено
+    patch:
+      summary: Редактирование произведения в каталоге (только ADMIN)
+      tags:
+        - Titles
+      security:
+        - UserIdHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                contentType:
+                  type: string
+                  enum:
+                    - MOVIE
+                    - SERIES
+                genre:
+                  type: string
+                releaseYear:
+                  type: integer
+                description:
+                  type: string
+      responses:
+        "200":
+          description: Произведение обновлено
+        "400":
+          description: Ошибка валидации
+        "401":
+          description: Не авторизован
+        "403":
+          description: Доступ запрещён
+        "404":
+          description: Не найдено
+    delete:
+      summary: Удаление произведения из каталога (только ADMIN)
+      tags:
+        - Titles
+      security:
+        - UserIdHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Произведение удалено
+        "401":
+          description: Не авторизован
+        "403":
+          description: Доступ запрещён
+        "404":
+          description: Не найдено
+  /api/v1/watchlist:
+    get:
+      summary: Получение личного списка просмотров (только USER)
+      tags:
+        - Watchlist
+      security:
+        - UserIdHeader: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum:
+              - PLANNED
+              - WATCHING
+              - WATCHED
+      responses:
+        "200":
+          description: Массив записей личного списка
+        "400":
+          description: Некорректный статус
+        "401":
+          description: Не авторизован
+        "403":
+          description: Доступ запрещён
+    post:
+      summary: Добавление произведения в личный список (только USER)
+      tags:
+        - Watchlist
+      security:
+        - UserIdHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - titleId
+                - status
+              properties:
+                titleId:
+                  type: string
+                  format: uuid
+                  example: 22222222-2222-4222-8222-222222222201
+                status:
+                  type: string
+                  enum:
+                    - PLANNED
+                    - WATCHING
+                    - WATCHED
+                  example: WATCHED
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                  example: 9
+                review:
+                  type: string
+                  example: Отличный фильм.
+      responses:
+        "201":
+          description: Запись создана
+        "400":
+          description: Ошибка валидации
+        "401":
+          description: Не авторизован
+        "403":
+          description: Доступ запрещён
+        "404":
+          description: Произведение не найдено
+        "409":
+          description: Произведение уже есть в личном списке
+  /api/v1/watchlist/{id}:
+    patch:
+      summary: Изменение статуса, оценки или отзыва в своей записи списка
+      tags:
+        - Watchlist
+      security:
+        - UserIdHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - PLANNED
+                    - WATCHING
+                    - WATCHED
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                  nullable: true
+                review:
+                  type: string
+                  nullable: true
+      responses:
+        "200":
+          description: Запись обновлена
+        "400":
+          description: Ошибка валидации
+        "401":
+          description: Не авторизован
+        "403":
+          description: Запись принадлежит другому пользователю
+        "404":
+          description: Запись не найдена
+    delete:
+      summary: Удаление записи из личного списка
+      tags:
+        - Watchlist
+      security:
+        - UserIdHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Запись удалена
+        "401":
+          description: Не авторизован
+        "403":
+          description: Запись принадлежит другому пользователю
+        "404":
+          description: Запись не найдена
+  /api/v1/operator/accounts:
+    get:
+      summary: Список учётных записей пользователей (OPERATOR, ADMIN)
+      tags:
+        - Operator
+      security:
+        - UserIdHeader: []
+      responses:
+        "200":
+          description: Массив профилей пользователей
+        "401":
+          description: Не авторизован
+        "403":
+          description: Доступ запрещён
+  /api/v1/operator/accounts/{id}:
+    patch:
+      summary: Редактирование ФИО или блокировка пользователя (OPERATOR, ADMIN)
+      tags:
+        - Operator
+      security:
+        - UserIdHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName:
+                  type: string
+                isBlocked:
+                  type: boolean
+      responses:
+        "200":
+          description: Профиль пользователя обновлён
+        "400":
+          description: Ошибка валидации
+        "401":
+          description: Не авторизован
+        "403":
+          description: Доступ запрещён
+        "404":
+          description: Пользователь не найден
+  /api/v1/admin/operators:
+    get:
+      summary: Список учётных записей операторов (только ADMIN)
+      tags:
+        - Admin
+      security:
+        - UserIdHeader: []
+      responses:
+        "200":
+          description: Массив операторов
+        "401":
+          description: Не авторизован
+        "403":
+          description: Доступ запрещён
+    post:
+      summary: Создание новой учётной записи оператора (только ADMIN)
+      tags:
+        - Admin
+      security:
+        - UserIdHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+                - fullName
+              properties:
+                email:
+                  type: string
+                  example: operator2@example.com
+                password:
+                  type: string
+                  example: Pass12345!
+                fullName:
+                  type: string
+                  example: Сидоров Пётр
+      responses:
+        "201":
+          description: Оператор создан
+        "400":
+          description: Ошибка валидации
+        "401":
+          description: Не авторизован
+        "403":
+          description: Доступ запрещён
+        "409":
+          description: Email уже занят
+  /api/v1/admin/operators/{id}:
+    patch:
+      summary: Редактирование данных или блокировка оператора (только ADMIN)
+      tags:
+        - Admin
+      security:
+        - UserIdHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName:
+                  type: string
+                isBlocked:
+                  type: boolean
+      responses:
+        "200":
+          description: Профиль оператора обновлён
+        "400":
+          description: Ошибка валидации
+        "401":
+          description: Не авторизован
+        "403":
+          description: Доступ запрещён
+        "404":
+          description: Оператор не найден
+tags: []
